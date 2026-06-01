@@ -4,83 +4,64 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SMC Trading Bot — Prop Firm Control Panel</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --bg:        #0a0d12;
-      --surface:   #111720;
-      --card:      #161d28;
-      --border:    #1e2d3d;
-      --accent:    #00c9a7;
-      --accent2:   #0072ff;
-      --danger:    #ff4d6d;
-      --warning:   #ffd166;
-      --text:      #dce6f0;
-      --muted:     #556677;
-      --buy:       #00e5a0;
-      --sell:      #ff4d6d;
-      --win:       #00c9a7;
-      --loss:      #ff4d6d;
+      --bg:      #0a0d12;
+      --surface: #111720;
+      --card:    #161d28;
+      --border:  #1e2d3d;
+      --accent:  #00c9a7;
+      --blue:    #0072ff;
+      --danger:  #ff4d6d;
+      --warning: #ffd166;
+      --text:    #dce6f0;
+      --muted:   #556677;
+      --buy:     #00e5a0;
+      --sell:    #ff4d6d;
+      --asia:    #a78bfa;
     }
 
-    body {
-      background: var(--bg);
-      color: var(--text);
-      font-family: 'Segoe UI', system-ui, sans-serif;
-      font-size: 14px;
-      min-height: 100vh;
-    }
+    body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, sans-serif; font-size: 14px; min-height: 100vh; }
 
-    /* ── Header ─────────────────────────────── */
+    /* ── Header ───────────────────────────── */
     header {
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 28px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+      padding: 13px 24px;
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
     }
-
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .logo { display: flex; align-items: center; gap: 10px; }
     .logo-icon {
       width: 32px; height: 32px;
-      background: linear-gradient(135deg, var(--accent), var(--accent2));
-      border-radius: 8px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 18px; font-weight: 900; color: #0a0d12;
+      background: linear-gradient(135deg, var(--accent), var(--blue));
+      border-radius: 8px; display: flex; align-items: center; justify-content: center;
+      font-size: 17px; font-weight: 900; color: #0a0d12;
     }
-    .logo-text { font-size: 17px; font-weight: 700; color: #fff; letter-spacing: .3px; }
+    .logo-text { font-size: 16px; font-weight: 700; color: #fff; }
     .logo-sub  { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
 
-    .header-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-
+    .header-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .clock { font-size: 12px; color: var(--muted); }
     .clock span { color: var(--accent); font-weight: 600; }
 
-    /* ── Session badge ──────────────────────── */
     .session-badge {
       display: inline-flex; align-items: center; gap: 7px;
-      padding: 5px 13px;
-      border-radius: 20px;
-      font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px;
+      padding: 5px 13px; border-radius: 20px;
+      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .6px;
     }
-    .session-badge.live   { background: rgba(0,201,167,.12); color: var(--accent); border: 1px solid rgba(0,201,167,.3); }
-    .session-badge.closed { background: rgba(255,77,109,.10); color: var(--danger); border: 1px solid rgba(255,77,109,.3); }
-    .dot {
-      width: 7px; height: 7px; border-radius: 50%;
-    }
-    .dot.live   { background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: pulse 1.4s infinite; }
-    .dot.closed { background: var(--danger); }
+    .session-badge.live-london   { background: rgba(0,201,167,.12); color: var(--accent);  border: 1px solid rgba(0,201,167,.3); }
+    .session-badge.live-newyork  { background: rgba(0,114,255,.12); color: var(--blue);    border: 1px solid rgba(0,114,255,.3); }
+    .session-badge.live-asia     { background: rgba(167,139,250,.12); color: var(--asia);  border: 1px solid rgba(167,139,250,.3); }
+    .session-badge.closed        { background: rgba(255,77,109,.10); color: var(--danger); border: 1px solid rgba(255,77,109,.3); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; }
+    .dot.live-london  { background: var(--accent); box-shadow: 0 0 6px var(--accent); animation: pulse 1.4s infinite; }
+    .dot.live-newyork { background: var(--blue);   box-shadow: 0 0 6px var(--blue);   animation: pulse 1.4s infinite; }
+    .dot.live-asia    { background: var(--asia);   box-shadow: 0 0 6px var(--asia);   animation: pulse 1.4s infinite; }
+    .dot.closed       { background: var(--danger); }
     @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
 
-    /* ── Symbol selector ────────────────────── */
     .sym-form { display: flex; align-items: center; gap: 8px; }
     .sym-form label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
     .sym-form select {
@@ -89,152 +70,172 @@
       padding: 5px 10px; font-size: 13px; font-weight: 700; cursor: pointer;
     }
     .sym-form button {
-      background: var(--accent2); color: #fff;
+      background: var(--blue); color: #fff;
       border: none; border-radius: 6px;
       padding: 5px 14px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
     .sym-form button:hover { opacity: .85; }
 
-    /* ── Layout ─────────────────────────────── */
-    main { max-width: 1400px; margin: 0 auto; padding: 24px 20px; }
+    /* ── Layout ───────────────────────────── */
+    main { max-width: 1440px; margin: 0 auto; padding: 20px 18px; }
 
-    .grid-top {
+    .section-title {
+      font-size: 10px; font-weight: 700; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 1px;
+      margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+    }
+    .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* ── Price ticker row ─────────────────── */
+    .price-row {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      grid-template-columns: repeat(3, 1fr);
       gap: 14px;
-      margin-bottom: 20px;
+      margin-bottom: 18px;
     }
+    @media (max-width: 700px) { .price-row { grid-template-columns: 1fr; } }
 
-    .grid-bottom {
+    .price-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px 16px 10px;
+      position: relative; overflow: hidden;
+    }
+    .price-card.active-sym { border-color: rgba(0,201,167,.4); }
+    .price-sym { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; }
+    .price-val { font-size: 26px; font-weight: 800; color: #fff; line-height: 1.1; margin: 4px 0 2px; }
+    .price-change { font-size: 12px; font-weight: 700; }
+    .price-change.up   { color: var(--buy); }
+    .price-change.down { color: var(--sell); }
+    .price-ts  { font-size: 10px; color: var(--muted); margin-top: 2px; }
+    .price-loading { color: var(--muted); font-size: 13px; font-style: italic; }
+    .sparkline-wrap { height: 50px; margin-top: 8px; }
+
+    /* ── Stat cards ─────────────────────── */
+    .stat-row {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
     }
-    @media (max-width: 800px) { .grid-bottom { grid-template-columns: 1fr; } }
-
-    /* ── Stat card ─────────────────────────── */
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 18px 20px;
-    }
-
-    .stat-label {
-      font-size: 10px; color: var(--muted);
-      text-transform: uppercase; letter-spacing: .8px; margin-bottom: 6px;
-    }
-    .stat-value {
-      font-size: 26px; font-weight: 800; color: #fff; line-height: 1;
-    }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+    .stat-label { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 5px; }
+    .stat-value { font-size: 24px; font-weight: 800; color: #fff; line-height: 1; }
+    .stat-value.accent { color: var(--accent); }
+    .stat-value.blue   { color: var(--blue); }
+    .stat-value.asia   { color: var(--asia); }
+    .stat-value.warn   { color: var(--warning); }
+    .stat-value.danger { color: var(--danger); }
     .stat-value.buy    { color: var(--buy); }
     .stat-value.sell   { color: var(--sell); }
-    .stat-value.accent { color: var(--accent); }
-    .stat-value.warn   { color: var(--warning); }
     .stat-sub { font-size: 11px; color: var(--muted); margin-top: 4px; }
 
-    /* ── Signal panel ────────────────────────── */
-    .signal-panel { grid-column: 1 / -1; }
-    .panel-title {
-      font-size: 11px; font-weight: 700; color: var(--muted);
-      text-transform: uppercase; letter-spacing: 1px;
-      margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+    /* ── Session windows ─────────────────── */
+    .sessions-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; }
+    .sess-box {
+      flex: 1; min-width: 130px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 16px;
     }
-    .panel-title::after {
-      content: ''; flex: 1; height: 1px; background: var(--border);
-    }
+    .sess-box.active-london  { border-color: rgba(0,201,167,.5);   background: rgba(0,201,167,.06); }
+    .sess-box.active-newyork { border-color: rgba(0,114,255,.5);   background: rgba(0,114,255,.06); }
+    .sess-box.active-asia    { border-color: rgba(167,139,250,.5); background: rgba(167,139,250,.06); }
+    .sess-box.active-closed  { border-color: rgba(255,77,109,.4);  background: rgba(255,77,109,.05); }
+    .sess-name { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .7px; }
+    .sess-time { font-size: 14px; font-weight: 700; color: #fff; margin-top: 3px; }
+    .sess-status { font-size: 10px; color: var(--muted); margin-top: 4px; }
+    .sess-box.active-london  .sess-name, .sess-box.active-london  .sess-status { color: var(--accent); }
+    .sess-box.active-newyork .sess-name, .sess-box.active-newyork .sess-status { color: var(--blue); }
+    .sess-box.active-asia    .sess-name, .sess-box.active-asia    .sess-status { color: var(--asia); }
+    .sess-box.active-closed  .sess-name, .sess-box.active-closed  .sess-status { color: var(--danger); }
 
-    .signal-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-      gap: 10px;
+    /* ── Main bottom grid ──────────────── */
+    .bottom-grid { display: grid; grid-template-columns: 1fr 380px; gap: 14px; }
+    @media (max-width: 900px) { .bottom-grid { grid-template-columns: 1fr; } }
+
+    /* ── Signal detail ─────────────────── */
+    .sig-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 8px; margin-bottom: 14px;
     }
-    .sig-item { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px 14px; }
-    .sig-key   { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 4px; }
-    .sig-val   { font-size: 15px; font-weight: 700; color: #fff; }
+    .sig-item { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 13px; }
+    .sig-key  { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; margin-bottom: 3px; }
+    .sig-val  { font-size: 14px; font-weight: 700; color: #fff; }
     .sig-val.buy  { color: var(--buy); }
     .sig-val.sell { color: var(--sell); }
-    .sig-val.accepted { color: var(--win); }
-    .sig-val.rejected { color: var(--loss); }
 
-    /* ── Status badge ───────────────────────── */
+    /* ── Badge ──────────────────────────── */
     .badge {
-      display: inline-block; padding: 3px 10px; border-radius: 20px;
-      font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px;
+      display: inline-block; padding: 2px 9px; border-radius: 20px;
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px;
     }
-    .badge.accepted { background: rgba(0,201,167,.15); color: var(--win); border: 1px solid rgba(0,201,167,.25); }
-    .badge.rejected { background: rgba(255,77,109,.12); color: var(--loss); border: 1px solid rgba(255,77,109,.25); }
-    .badge.win      { background: rgba(0,201,167,.15); color: var(--win); }
-    .badge.loss     { background: rgba(255,77,109,.12); color: var(--loss); }
+    .badge.accepted { background: rgba(0,201,167,.15); color: var(--accent); border: 1px solid rgba(0,201,167,.25); }
+    .badge.rejected { background: rgba(255,77,109,.12); color: var(--danger); border: 1px solid rgba(255,77,109,.25); }
+    .badge.win  { background: rgba(0,201,167,.15); color: var(--accent); }
+    .badge.loss { background: rgba(255,77,109,.12); color: var(--danger); }
 
-    /* ── Trade history table ─────────────────── */
+    /* ── Table ──────────────────────────── */
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; }
     thead th {
-      text-align: left; padding: 8px 12px;
+      text-align: left; padding: 7px 10px;
       font-size: 10px; font-weight: 700; color: var(--muted);
       text-transform: uppercase; letter-spacing: .7px;
       border-bottom: 1px solid var(--border);
     }
-    tbody tr { border-bottom: 1px solid rgba(30,45,61,.6); transition: background .15s; }
+    tbody tr { border-bottom: 1px solid rgba(30,45,61,.6); }
     tbody tr:hover { background: rgba(255,255,255,.02); }
-    tbody td { padding: 9px 12px; font-size: 13px; color: var(--text); }
+    tbody td { padding: 8px 10px; font-size: 12px; color: var(--text); }
     .td-buy  { color: var(--buy);  font-weight: 700; }
     .td-sell { color: var(--sell); font-weight: 700; }
-    .empty-row td { text-align: center; color: var(--muted); padding: 30px; font-size: 13px; }
+    .empty-row td { text-align: center; color: var(--muted); padding: 28px; }
 
-    /* ── Webhook guide ───────────────────────── */
-    .guide { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px; }
+    /* ── Right panel ────────────────────── */
+    .right-panel { display: flex; flex-direction: column; gap: 14px; }
+
+    .filter-list { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--muted); }
+    .filter-list div { display: flex; align-items: center; gap: 6px; }
+
     pre {
       background: #0d131b; border: 1px solid var(--border); border-radius: 8px;
-      padding: 12px 14px; font-size: 12px; color: var(--accent);
-      overflow-x: auto; line-height: 1.6; margin-top: 10px;
+      padding: 11px 13px; font-size: 11px; color: var(--accent);
+      overflow-x: auto; line-height: 1.6; margin-top: 8px;
       font-family: 'Consolas', 'Courier New', monospace;
     }
-    .guide p { font-size: 12px; color: var(--muted); line-height: 1.6; margin-top: 8px; }
-    .guide a  { color: var(--accent2); }
+    .guide-note { font-size: 11px; color: var(--muted); line-height: 1.6; margin-top: 8px; }
 
-    /* ── Session windows ─────────────────────── */
-    .sessions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
-    .sess-box {
-      flex: 1; min-width: 120px;
-      background: var(--surface); border: 1px solid var(--border); border-radius: 8px;
-      padding: 10px 14px;
-    }
-    .sess-box.active { border-color: rgba(0,201,167,.4); background: rgba(0,201,167,.06); }
-    .sess-name { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
-    .sess-time { font-size: 13px; font-weight: 700; color: #fff; margin-top: 3px; }
-    .sess-box.active .sess-name { color: var(--accent); }
-    .sess-status { font-size: 10px; color: var(--muted); margin-top: 4px; }
-    .sess-box.active .sess-status { color: var(--accent); }
-
-    footer { text-align: center; padding: 24px; color: var(--muted); font-size: 11px; }
+    footer { text-align: center; padding: 22px; color: var(--muted); font-size: 11px; }
   </style>
 </head>
 <body>
 
-<!-- ── HEADER ──────────────────────────────────────────────────────────── -->
+<!-- ── HEADER ─────────────────────────────────────────────────────────── -->
 <header>
   <div class="logo">
     <div class="logo-icon">⚡</div>
     <div>
       <div class="logo-text">SMC Trading Bot</div>
-      <div class="logo-sub">Prop Firm Control Panel · Nairobi Time (UTC+3)</div>
+      <div class="logo-sub">Prop Firm Control Panel · Nairobi UTC+3</div>
     </div>
   </div>
 
   <div class="header-right">
     <div class="clock">Last refresh: <span>{{ now_str }}</span></div>
 
-    <div class="session-badge {% if session_active %}live{% else %}closed{% endif %}">
-      <div class="dot {% if session_active %}live{% else %}closed{% endif %}"></div>
-      {% if session_active %}{{ session_name }} SESSION LIVE{% else %}MARKET CLOSED{% endif %}
+    {% set sess_class = "closed" %}
+    {% if session_active %}
+      {% if session_name == "London" %}{% set sess_class = "live-london" %}
+      {% elif session_name == "New York" %}{% set sess_class = "live-newyork" %}
+      {% elif session_name == "Asia" %}{% set sess_class = "live-asia" %}
+      {% endif %}
+    {% endif %}
+    <div class="session-badge {{ sess_class }}">
+      <div class="dot {{ sess_class }}"></div>
+      {% if session_active %}{{ session_name }} LIVE{% else %}MARKET CLOSED{% endif %}
     </div>
 
-    <!-- Symbol switcher -->
-    <form class="sym-form" action="/set_symbol" method="POST" id="symForm">
+    <form class="sym-form" id="symForm">
       <label>Symbol</label>
-      <select name="symbol" id="symSelect">
+      <select id="symSelect">
         {% for sym in allowed_symbols %}
         <option value="{{ sym }}" {% if sym == active_symbol %}selected{% endif %}>{{ sym }}</option>
         {% endfor %}
@@ -244,11 +245,67 @@
   </div>
 </header>
 
-<!-- ── MAIN ───────────────────────────────────────────────────────────────── -->
+<!-- ── MAIN ───────────────────────────────────────────────────────────── -->
 <main>
 
-  <!-- Top stat cards -->
-  <div class="grid-top">
+  <!-- Live Price Charts -->
+  <div class="section-title">Live Market Prices</div>
+  <div class="price-row">
+    {% for sym in allowed_symbols %}
+    {% set p = prices.get(sym, {}) %}
+    <div class="price-card {% if sym == active_symbol %}active-sym{% endif %}" id="pc-{{ sym }}">
+      <div class="price-sym">{{ sym }}
+        {% if sym == active_symbol %}<span style="color:var(--accent);font-size:9px;margin-left:6px;">● ACTIVE</span>{% endif %}
+      </div>
+      {% if p %}
+        {% set chg = p.change %}
+        <div class="price-val" id="pv-{{ sym }}">{{ p.price }}</div>
+        <div class="price-change {% if chg >= 0 %}up{% else %}down{% endif %}" id="pc2-{{ sym }}">
+          {% if chg >= 0 %}▲{% else %}▼{% endif %} {{ chg|abs }}%
+        </div>
+        <div class="price-ts" id="pts-{{ sym }}">Updated {{ p.ts }}</div>
+      {% else %}
+        <div class="price-val price-loading" id="pv-{{ sym }}">Loading…</div>
+        <div class="price-change" id="pc2-{{ sym }}"></div>
+        <div class="price-ts"   id="pts-{{ sym }}">Fetching live data</div>
+      {% endif %}
+      <div class="sparkline-wrap">
+        <canvas id="spark-{{ sym }}"></canvas>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Session Windows -->
+  <div class="section-title">Active Sessions (UTC+3 Nairobi)</div>
+  <div class="sessions-row">
+    {% set sess_key = session_name.lower().replace(' ', '') %}
+    <div class="sess-box {% if session_name == 'Asia' and session_active %}active-asia{% elif not session_active and session_name == 'Closed' %}{% endif %}
+      {% if session_name == 'Asia' and session_active %}active-asia{% endif %}">
+      <div class="sess-name">Asia (Tokyo)</div>
+      <div class="sess-time">02:00 – 05:00</div>
+      <div class="sess-status">{% if session_name == 'Asia' and session_active %}● ACTIVE NOW{% else %}Inactive{% endif %}</div>
+    </div>
+    <div class="sess-box {% if session_name == 'London' and session_active %}active-london{% endif %}">
+      <div class="sess-name">London</div>
+      <div class="sess-time">08:00 – 11:00</div>
+      <div class="sess-status">{% if session_name == 'London' and session_active %}● ACTIVE NOW{% else %}Inactive{% endif %}</div>
+    </div>
+    <div class="sess-box {% if session_name == 'New York' and session_active %}active-newyork{% endif %}">
+      <div class="sess-name">New York</div>
+      <div class="sess-time">15:00 – 18:00</div>
+      <div class="sess-status">{% if session_name == 'New York' and session_active %}● ACTIVE NOW{% else %}Inactive{% endif %}</div>
+    </div>
+    <div class="sess-box {% if not session_active %}active-closed{% endif %}">
+      <div class="sess-name">Off-Session</div>
+      <div class="sess-time">All other hours</div>
+      <div class="sess-status">{% if not session_active %}● All trades rejected{% else %}Inactive{% endif %}</div>
+    </div>
+  </div>
+
+  <!-- Stat Cards -->
+  <div class="section-title">Performance</div>
+  <div class="stat-row">
     <div class="card">
       <div class="stat-label">Active Symbol</div>
       <div class="stat-value accent">{{ active_symbol }}</div>
@@ -256,10 +313,15 @@
     </div>
     <div class="card">
       <div class="stat-label">Session</div>
-      <div class="stat-value {% if session_active %}accent{% else %}" style="color:var(--danger){% endif %}">
+      <div class="stat-value
+        {% if session_active %}
+          {% if session_name == 'Asia' %}asia
+          {% elif session_name == 'London' %}accent
+          {% else %}blue{% endif %}
+        {% else %}danger{% endif %}">
         {% if session_active %}{{ session_name }}{% else %}Closed{% endif %}
       </div>
-      <div class="stat-sub">London 08–11 / NY 15–18</div>
+      <div class="stat-sub">Asia / London / New York</div>
     </div>
     <div class="card">
       <div class="stat-label">Total Trades</div>
@@ -268,10 +330,10 @@
     </div>
     <div class="card">
       <div class="stat-label">Overall Winrate</div>
-      <div class="stat-value {% if winrate >= 60 %}accent{% elif winrate >= 50 %}warn{% else %}" style="color:var(--danger){% endif %}">
+      <div class="stat-value {% if winrate >= 60 %}accent{% elif winrate >= 50 %}warn{% else %}danger{% endif %}">
         {{ winrate }}%
       </div>
-      <div class="stat-sub">Min target: 60%</div>
+      <div class="stat-sub">Target ≥ 60%</div>
     </div>
     {% if last_signal %}
     <div class="card">
@@ -289,82 +351,48 @@
     <div class="card">
       <div class="stat-label">Probability</div>
       <div class="stat-value accent">{{ last_signal.probability }}%</div>
-      <div class="stat-sub">Historical win prob</div>
+      <div class="stat-sub">Historical win rate</div>
     </div>
     {% endif %}
   </div>
 
-  <!-- Last Signal detail panel -->
   {% if last_signal %}
-  <div class="card" style="margin-bottom:20px;">
-    <div class="panel-title">Last Signal Detail</div>
-    <div class="signal-grid">
-      <div class="sig-item">
-        <div class="sig-key">Status</div>
-        <span class="badge accepted">Accepted</span>
-      </div>
+  <!-- Last Signal Detail -->
+  <div class="section-title">Last Accepted Signal</div>
+  <div class="card" style="margin-bottom:18px;">
+    <div class="sig-grid">
+      <div class="sig-item"><div class="sig-key">Status</div><span class="badge accepted">Accepted</span></div>
       <div class="sig-item">
         <div class="sig-key">Direction</div>
-        <div class="sig-val {% if last_signal.signal == 'BUY' %}buy{% else %}sell{% endif %}">
-          {{ last_signal.signal }}
-        </div>
+        <div class="sig-val {% if last_signal.signal == 'BUY' %}buy{% else %}sell{% endif %}">{{ last_signal.signal }}</div>
       </div>
+      <div class="sig-item"><div class="sig-key">Symbol</div><div class="sig-val">{{ last_signal.symbol }}</div></div>
+      <div class="sig-item"><div class="sig-key">Price</div><div class="sig-val">{{ last_signal.price }}</div></div>
+      <div class="sig-item"><div class="sig-key">Score</div><div class="sig-val">{{ last_signal.score }}</div></div>
+      <div class="sig-item"><div class="sig-key">Risk</div><div class="sig-val">{{ last_signal.risk }}%</div></div>
+      <div class="sig-item"><div class="sig-key">Probability</div><div class="sig-val" style="color:var(--accent)">{{ last_signal.probability }}%</div></div>
+      <div class="sig-item"><div class="sig-key">Session</div><div class="sig-val">{{ last_signal.session }}</div></div>
       <div class="sig-item">
-        <div class="sig-key">Symbol</div>
-        <div class="sig-val">{{ last_signal.symbol }}</div>
+        <div class="sig-key">Sim. Result</div>
+        <span class="badge {% if last_signal.result == 'win' %}win{% else %}loss{% endif %}">{{ last_signal.result }}</span>
       </div>
-      <div class="sig-item">
-        <div class="sig-key">Price</div>
-        <div class="sig-val">{{ last_signal.price }}</div>
-      </div>
-      <div class="sig-item">
-        <div class="sig-key">Score</div>
-        <div class="sig-val">{{ last_signal.score }}</div>
-      </div>
-      <div class="sig-item">
-        <div class="sig-key">Risk</div>
-        <div class="sig-val">{{ last_signal.risk }}%</div>
-      </div>
-      <div class="sig-item">
-        <div class="sig-key">Probability</div>
-        <div class="sig-val accent">{{ last_signal.probability }}%</div>
-      </div>
-      <div class="sig-item">
-        <div class="sig-key">Session</div>
-        <div class="sig-val">{{ last_signal.session }}</div>
-      </div>
-      <div class="sig-item">
-        <div class="sig-key">Simulated Result</div>
-        <span class="badge {% if last_signal.result == 'win' %}accepted{% else %}rejected{% endif %}">
-          {{ last_signal.result | upper }}
-        </span>
-      </div>
-      <div class="sig-item">
-        <div class="sig-key">Time</div>
-        <div class="sig-val" style="font-size:12px;">{{ last_signal.timestamp }}</div>
-      </div>
+      <div class="sig-item"><div class="sig-key">Time</div><div class="sig-val" style="font-size:11px;">{{ last_signal.timestamp }}</div></div>
     </div>
   </div>
   {% endif %}
 
-  <div class="grid-bottom">
+  <!-- Bottom grid -->
+  <div class="bottom-grid">
 
-    <!-- Trade History -->
+    <!-- Trade history -->
     <div class="card">
-      <div class="panel-title">Trade History</div>
+      <div class="section-title">Trade History</div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
-              <th>#</th>
-              <th>Symbol</th>
-              <th>Dir</th>
-              <th>Price</th>
-              <th>Score</th>
-              <th>Risk</th>
-              <th>Result</th>
-              <th>Session</th>
-              <th>Time</th>
+              <th>#</th><th>Symbol</th><th>Dir</th><th>Price</th>
+              <th>Score</th><th>Risk</th><th>Result</th><th>Session</th><th>Time</th>
             </tr>
           </thead>
           <tbody>
@@ -377,9 +405,9 @@
                 <td>{{ t.price }}</td>
                 <td>{{ t.score }}</td>
                 <td>{{ t.risk }}%</td>
-                <td><span class="badge {% if t.result == 'win' %}accepted{% else %}rejected{% endif %}">{{ t.result }}</span></td>
+                <td><span class="badge {% if t.result == 'win' %}win{% else %}loss{% endif %}">{{ t.result }}</span></td>
                 <td style="color:var(--muted)">{{ t.session }}</td>
-                <td style="color:var(--muted);font-size:11px;">{{ t.timestamp }}</td>
+                <td style="color:var(--muted);font-size:10px;">{{ t.timestamp }}</td>
               </tr>
               {% endfor %}
             {% else %}
@@ -390,56 +418,34 @@
       </div>
     </div>
 
-    <!-- Right column: Webhook guide + session windows -->
-    <div style="display:flex;flex-direction:column;gap:14px;">
+    <!-- Right panel -->
+    <div class="right-panel">
 
-      <!-- Session Windows -->
+      <!-- SMC Filters -->
       <div class="card">
-        <div class="panel-title">Trading Sessions (UTC+3 Nairobi)</div>
-        <div class="sessions">
-          <div class="sess-box {% if session_name == 'London' and session_active %}active{% endif %}">
-            <div class="sess-name">London</div>
-            <div class="sess-time">08:00 – 11:00</div>
-            <div class="sess-status">{% if session_name == 'London' and session_active %}● ACTIVE NOW{% else %}Inactive{% endif %}</div>
-          </div>
-          <div class="sess-box {% if session_name == 'New York' and session_active %}active{% endif %}">
-            <div class="sess-name">New York</div>
-            <div class="sess-time">15:00 – 18:00</div>
-            <div class="sess-status">{% if session_name == 'New York' and session_active %}● ACTIVE NOW{% else %}Inactive{% endif %}</div>
-          </div>
-          <div class="sess-box {% if not session_active %}active" style="border-color:rgba(255,77,109,.4);background:rgba(255,77,109,.06){% endif %}">
-            <div class="sess-name" style="{% if not session_active %}color:var(--danger){% endif %}">Off-Session</div>
-            <div class="sess-time">All other hours</div>
-            <div class="sess-status">{% if not session_active %}● All trades rejected{% else %}Inactive{% endif %}</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- SMC Filter summary -->
-      <div class="card">
-        <div class="panel-title">SMC Filter Requirements</div>
-        <div style="display:flex;flex-direction:column;gap:7px;font-size:12px;color:var(--muted);">
-          <div>✅ &nbsp;Active London or NY session</div>
-          <div>✅ &nbsp;Matching symbol ({{ active_symbol }})</div>
-          <div>✅ &nbsp;Score ≥ 75 (prop firm threshold)</div>
-          <div>✅ &nbsp;4H trend bias confirmed (≥60)</div>
-          <div>✅ &nbsp;1H BOS / ChoCH structure (≥65)</div>
-          <div>✅ &nbsp;Liquidity sweep detected (≥68)</div>
-          <div>✅ &nbsp;Break of Structure confirmed (≥63)</div>
-          <div>✅ &nbsp;S/R rejection candle (≥70)</div>
-          <div>✅ &nbsp;Supply &amp; Demand zone (≥65)</div>
-          <div>✅ &nbsp;Fair Value Gap present (≥62)</div>
-          <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);">
+        <div class="section-title">SMC Filter Requirements</div>
+        <div class="filter-list">
+          <div>✅ Active Asia / London / NY session</div>
+          <div>✅ Matching symbol ({{ active_symbol }})</div>
+          <div>✅ Score ≥ 75 (prop firm threshold)</div>
+          <div>✅ 4H trend bias confirmed (≥60)</div>
+          <div>✅ 1H BOS / ChoCH structure (≥65)</div>
+          <div>✅ Liquidity sweep detected (≥68)</div>
+          <div>✅ Break of Structure confirmed (≥63)</div>
+          <div>✅ S/R rejection candle (≥70)</div>
+          <div>✅ Supply &amp; Demand zone (≥65)</div>
+          <div>✅ Fair Value Gap present (≥62)</div>
+          <div style="margin-top:8px;padding-top:8px;border-top:1px solid var(--border);color:var(--text);">
             <span style="color:var(--accent);font-weight:700;">Risk:</span>
-            Score ≥85 → 15% &nbsp;|&nbsp; Score ≥75 → 10% &nbsp;|&nbsp; &lt;75 → Rejected
+            ≥85 → 15% &nbsp;|&nbsp; ≥75 → 10% &nbsp;|&nbsp; &lt;75 → Rejected
           </div>
         </div>
       </div>
 
       <!-- Webhook guide -->
-      <div class="guide">
-        <div class="panel-title">TradingView Webhook Setup</div>
-        <p>Send a POST request to <code style="color:var(--accent2);">/webhook</code> with this JSON body:</p>
+      <div class="card">
+        <div class="section-title">TradingView Webhook</div>
+        <p style="font-size:11px;color:var(--muted);">POST to <code style="color:var(--blue);">/webhook</code></p>
         <pre>{
   "signal":    "BUY",
   "symbol":    "XAUUSD",
@@ -447,34 +453,108 @@
   "price":     2350.50,
   "score":     82
 }</pre>
-        <p style="margin-top:10px;">Supported symbols: <strong style="color:#fff;">XAUUSD, NAS100, US500</strong><br>
-        Score range: 0–100 (minimum 75 to pass filters)</p>
+        <p class="guide-note">Symbols: <strong style="color:#fff;">XAUUSD · NAS100 · US500</strong><br>
+        Score min: 75 · Sessions: Asia / London / NY</p>
       </div>
 
     </div>
   </div>
 
 </main>
-
-<footer>SMC Trading Bot · Prop Firm Style · Low Frequency, High Quality · Nairobi UTC+3</footer>
+<footer>SMC Trading Bot · Prop Firm Mode · Asia · London · New York · Nairobi UTC+3</footer>
 
 <script>
-  // Symbol switcher via fetch (so page stays live)
-  document.getElementById('symForm').addEventListener('submit', function(e) {
-    e.preventDefault();
-    const sym = document.getElementById('symSelect').value;
-    fetch('/set_symbol', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({symbol: sym})
-    })
-    .then(r => r.json())
-    .then(() => location.reload())
-    .catch(console.error);
-  });
+// ── Sparkline charts ────────────────────────────────────────────────────────
+const sparkData = {{ prices | tojson }};
+const symbols   = {{ allowed_symbols | tojson }};
 
-  // Auto-refresh every 15 seconds
-  setTimeout(() => location.reload(), 15000);
+const COLOR = { XAUUSD: '#00c9a7', NAS100: '#0072ff', US500: '#a78bfa' };
+
+const sparkCharts = {};
+symbols.forEach(sym => {
+  const canvas = document.getElementById('spark-' + sym);
+  if (!canvas) return;
+  const data = sparkData[sym];
+  const closes = data ? data.closes : [];
+
+  sparkCharts[sym] = new Chart(canvas, {
+    type: 'line',
+    data: {
+      labels: closes.map((_, i) => i),
+      datasets: [{
+        data: closes,
+        borderColor: COLOR[sym] || '#00c9a7',
+        borderWidth: 1.5,
+        pointRadius: 0,
+        tension: 0.3,
+        fill: true,
+        backgroundColor: (ctx) => {
+          const g = ctx.chart.ctx.createLinearGradient(0, 0, 0, 50);
+          g.addColorStop(0, (COLOR[sym] || '#00c9a7') + '33');
+          g.addColorStop(1, 'transparent');
+          return g;
+        },
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: false,
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: { x: { display: false }, y: { display: false } },
+    }
+  });
+});
+
+// ── Live price polling ───────────────────────────────────────────────────────
+function updatePrices() {
+  fetch('/prices')
+    .then(r => r.json())
+    .then(data => {
+      symbols.forEach(sym => {
+        const p = data[sym];
+        if (!p) return;
+
+        const valEl = document.getElementById('pv-' + sym);
+        const chgEl = document.getElementById('pc2-' + sym);
+        const tsEl  = document.getElementById('pts-' + sym);
+
+        if (valEl) valEl.textContent = p.price;
+        if (chgEl) {
+          const up = p.change >= 0;
+          chgEl.textContent = (up ? '▲ ' : '▼ ') + Math.abs(p.change) + '%';
+          chgEl.className = 'price-change ' + (up ? 'up' : 'down');
+        }
+        if (tsEl) tsEl.textContent = 'Updated ' + p.ts;
+
+        // Update sparkline
+        if (sparkCharts[sym] && p.closes && p.closes.length) {
+          const chart = sparkCharts[sym];
+          chart.data.labels  = p.closes.map((_, i) => i);
+          chart.data.datasets[0].data = p.closes;
+          chart.update('none');
+        }
+      });
+    })
+    .catch(() => {});
+}
+
+// Poll every 30 s; page auto-refresh every 15 s for stats
+setInterval(updatePrices, 30000);
+updatePrices();  // immediate first call
+
+// ── Symbol switcher ──────────────────────────────────────────────────────────
+document.getElementById('symForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const sym = document.getElementById('symSelect').value;
+  fetch('/set_symbol', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ symbol: sym })
+  }).then(() => location.reload()).catch(console.error);
+});
+
+// Page auto-refresh for session / stats
+setTimeout(() => location.reload(), 15000);
 </script>
 </body>
 </html>
