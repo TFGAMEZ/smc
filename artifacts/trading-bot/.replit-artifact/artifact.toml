@@ -1,6 +1,6 @@
 kind = "web"
 previewPath = "/"
-title = "Trading Signal Bot"
+title = "SMC Trading Bot"
 version = "1.0.0"
 id = "artifacts/trading-bot"
 router = "path"
@@ -15,7 +15,7 @@ paths = [ "/" ]
 localPort = 20883
 
 [services.development]
-run = "pnpm --filter @workspace/trading-bot run dev"
+run = "python app.py"
 
 [services.production]
 build = [ "pnpm", "--filter", "@workspace/trading-bot", "run", "build" ]
