@@ -205,11 +205,12 @@ def detect_liquidity_sweep(df: pd.DataFrame) -> dict:
     if len(df) < 15:
         return result
 
-    sh_mask = find_swing_highs(df.iloc[:-3])   # exclude last 3 candles
-    sl_mask = find_swing_lows(df.iloc[:-3])
+    df_hist   = df.iloc[:-3].copy()             # exclude last 3 candles
+    sh_mask   = find_swing_highs(df_hist)
+    sl_mask   = find_swing_lows(df_hist)
 
-    sh_levels = df["high"][sh_mask].values
-    sl_levels = df["low"][sl_mask].values
+    sh_levels = df_hist["high"][sh_mask].values
+    sl_levels = df_hist["low"][sl_mask].values
 
     if not len(sh_levels) and not len(sl_levels):
         return result
