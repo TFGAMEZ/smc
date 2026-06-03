@@ -1,0 +1,1 @@
+- [SMC Trading Bot Architecture](smc-bot-arch.md) — multi-file Python bot: signal_engine→journal_db→weight_engine→zone_tracker→backtest_engine→app.py

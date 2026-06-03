@@ -1,0 +1,154 @@
+Improve into a low-frequency XAUUSD trading signal system (not execution) using multi-timeframe analysis. The system must prioritize 4H as the highest authority timeframe to determine overall market bias using major support/resistance and supply & demand zones. Only consider trades aligned with the 4H bias. The 1H timeframe is used to refine these zones and identify potential trade areas, and the 15M timeframe is used strictly for confirmation.Entry is only valid if price returns to the zone and closes inside it
+
+All signals must be classified into structured strategy types before scoring. Each trade setup must be assigned one of the following strategy classifications:
+
+* Type A: Liquidity Sweep Reversal (price sweeps major high/low, then shows BOS and reversal from HTF zone)
+* Type B: Trend Continuation Pullback (price retraces into 1H zone within 4H trend and continues in bias direction)
+* Type C: Break and Retest Continuation (BOS on 1H/4H followed by retest and continuation)
+* Type D: Range Extremes Reversal (only when market is in HTF range, reversal from top/bottom liquidity zones)
+
+Each signal must output:
+
+* Strategy type (A, B, C, or D)
+* Direction (buy/sell)
+* Score breakdown
+* Market condition (trend/range/transition)
+* Session context
+
+Each signal must also pass additional filters:
+
+* Setup Quality History Weighting: Each strategy type (A, B, C, D) must track historical performance including win rate, RR, and expectancy. Strategy types that perform better over time must receive higher effective weighting in scoring, while underperforming types are downgraded or deprioritized dynamically.
+* Zone Freshness Filter: Only trade “fresh” zones from 4H or 1H timeframe. A zone is considered fresh if it has not been previously tested or only tested once with no significant break. Avoid signals from over-tapped or repeatedly tested zones.
+
+A valid signal requires confluence across timeframes, and all setups must pass a weighted scoring system before a signal is generated. Each condition contributes to a total score:
+
+* 4H zone alignment or BOS/ChoCh = 3 points
+* 1H s/d zone alignment = 2 points
+* 15M confirmation (rejection, BOS, or liquidity sweep with strict measurable rules) = 2 points
+* Liquidity sweep confirmation (defined as taking previous swing high/low by a threshold and closing back inside structure) = 3 points
+* Trend alignment with higher timeframe bias = 1 point
+* Strong displacement candle after BOS (impulse move confirming intent) = 2 points
+* Session alignment (London session = +2, NY session = +1, Asian session = -2)
+* Market condition match (trend trading in trend, range avoidance or only after break of range structure ) = 2 points
+
+Total possible score determines signal quality. Only generate a trade signal when the total score is 8 or higher, ensuring only high-probability setups are selected. Scores below 8 must be ignored
+
+Signals must only be generated when 4H bias, 1H structure, and 15M confirmation all align. If timeframes conflict, no trade is taken.
+
+Stop loss must be placed beyond the invalidation point of the 1H supply/demand zone. Take profit must be dynamically set at the next major 4H support/resistance level or liquidity pool, not fixed pip targets.
+
+The system should prioritize low-frequency, high-quality swing setups over scalps and avoid overtrading into high rr setups. Higher timeframe structure always overrides lower timeframe signals.
+
+Improve the backtesting module into that which evaluates historical system data, by tracks each signal type and score, measures win rate per score range,and identifies repetitive high-probability patterns across different market conditions, sessions, and volatility regimes. Save and use this data to refine future signal filtering and improve accuracy over time.
+
+Each strategy type has dynamic weight:
+
+* Type A weight
+* Type B weight
+* Type C weight
+* Type D weight
+
+These weights are updated using backtesting performance:
+
+For each type track:
+
+* Win rate
+* Average RR
+* Expectancy (RR × win rate – losses)
+
+Weight update rule:
+
+* If expectancy improves → increase weight (max +10% per cycle)
+* If expectancy declines → decrease weight (max -10% per cycle)
+* Apply smoothing using rolling window (last 50–100 trades only)
+* Prevent extreme changes (cap weights between 0.7x and 1.3x)
+
+Final score = base score × strategy weight × regime weight
+
+⸻
+
+Regime-Based Adaptation
+
+Strategy effectiveness changes depending on market regime:
+
+* Trend → boost Type B and C
+* Range → boost Type D
+* Transition → boost Type A
+
+Regime multipliers adjust scoring dynamically.
+
+⸻
+
+Dynamic Signal Threshold
+
+Instead of fixed threshold:
+
+* Base threshold = 8
+
+Adaptive adjustment:
+
+* If win rate > 60% → threshold slightly lowered (more trades allowed)
+* If win rate < 50% → threshold increased (stricter filtering)
+
+Safe Adaptation Rules
+
+To avoid overfitting:
+
+* Max weight change per update = ±10%
+* Only update after minimum sample size (≥30 trades per type)
+* Use rolling window (last 50–100 trades)
+* Never fully disable a strategy (minimum weight = 0.7x)
+
+Learning & Backtesting System
+
+The system must store every historical signal with:
+
+* strategy type
+* score breakdown
+* regime type
+* session
+* outcome (win/loss + RR)
+
+Backtesting must:
+
+* calculate expectancy per strategy type
+* calculate performance per regime
+* identify best-performing combinations (type + regime + session)
+* continuously update weights based on performance
+
+Liquidity Fill Validation
+
+Invalidate unrealistic fills:
+
+* If price only wicks into zone and immediately rejects without body interaction → reduce confidence or skip trade
+* If price moves too fast through zone without retracement → mark as no fill / invalid execution
+
+Zone Retest Decay
+
+Limit repeated zone usage:
+
+* 1st retest = full strength
+* 2nd retest = reduced strength 
+* 3rd+ retest = invalid or heavily downgraded signal
+EXCEPT if candle closes above the zone
+
+Structural Behavior Filter
+
+Apply realistic price behavior rules:
+
+* Equal highs/lows are likely liquidity targets before reversal
+* False breakouts (BOS failures) must reduce confidence of similar setups
+* Require displacement confirmation after BOS, not just break
+
+Finally, check and fix all the errors and potential errors in the code, refining it in the process for a refined code. Also fixing repeated signals and adding active checking and updating every 10s as there are repeated signals, failed ones in the previous version. Then after add regular full restart between 12 and 1 am everyday. Also add tracking and area of review of active signals already done and previous active signals
+
+Trade Journal database
+Store for every signal
+1. Screenshot/reference data
+2. Setup type
+3. Regime
+4. Score
+5. Outcome 
+6. Reason for win/loss
+
+Finally, check for errors within the code and correct each one of them perfectly leaving none pending, refining it in the process. Also fixing the issue with repeated signals and failure to update the signal system and adding always active checks. Restart the server during the weekends.
