@@ -1,1 +1,2 @@
 - [SMC Trading Bot Architecture](smc-bot-arch.md) — multi-file Python bot: signal_engine→journal_db→weight_engine→zone_tracker→backtest_engine→app.py
+- [Telegram alerts](telegram-alerts.md) — Python signal service sends through the Node API bridge; the Telegram connector is API-key based
