@@ -1,7 +1,7 @@
 """
 SMC Analysis Engine
 ────────────────────
-Fetches real OHLCV candles via yfinance and runs actual algorithmic detection:
+Fetches real OHLCV candles via Twelve Data and runs actual algorithmic detection:
   - Market Structure: BOS (Break of Structure) & ChoCH (Change of Character)
   - Liquidity Sweeps: stop hunts above swing highs / below swing lows
   - Supply & Demand Zones: identified from impulse + base candles
@@ -10,58 +10,102 @@ Fetches real OHLCV candles via yfinance and runs actual algorithmic detection:
   - Composite score (0-100) + per-check breakdown
 """
 
-import yfinance as yf
+import json
+import os
+import urllib.error
+import urllib.parse
+import urllib.request
 import pandas as pd
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 import pytz
 
 NAIROBI_TZ = pytz.timezone("Africa/Nairobi")
 
 SYMBOL_TICKERS = {
-    "XAUUSD": "GC=F",
-    "NAS100": "NQ=F",
-    "US500":  "ES=F",
+    "XAUUSD": "XAU/USD",
+    "NAS100": "NDX",
+    "US500":  "SPX",
 }
 
 # ─── CANDLE FETCH ─────────────────────────────────────────────────────────────
 
 def fetch_ohlcv(symbol: str, interval: str, lookback_days: int) -> pd.DataFrame:
     """
-    Fetch OHLCV candles from yfinance.
-    interval: '15m', '1h', '4h' (yfinance uses '4h' via '1h' aggregation)
+    Fetch OHLCV candles from Twelve Data.
+    interval: '15m', '1h', '4h', or '1min'.
+
+    Twelve Data returns newest-first records; the strategy receives a
+    chronological UTC-indexed DataFrame.
     """
-    ticker = SYMBOL_TICKERS.get(symbol)
-    if not ticker:
+    twelve_symbol = SYMBOL_TICKERS.get(symbol)
+    api_key = os.environ.get("TWELVEDATA_API_KEY", "").strip()
+    if not twelve_symbol or not api_key:
         return pd.DataFrame()
 
-    end   = datetime.now(pytz.utc)
-    start = end - timedelta(days=lookback_days)
+    interval_map = {
+        "15m": "15min",
+        "15min": "15min",
+        "1h": "1h",
+        "4h": "4h",
+        "1m": "1min",
+        "1min": "1min",
+    }
+    twelve_interval = interval_map.get(interval)
+    if not twelve_interval:
+        return pd.DataFrame()
+
+    # outputsize is bounded by the requested history and Twelve Data's API.
+    minutes_per_bar = {"1min": 1, "15min": 15, "1h": 60, "4h": 240}[twelve_interval]
+    outputsize = min(5000, max(50, int((lookback_days * 24 * 60) / minutes_per_bar) + 5))
+    query = urllib.parse.urlencode({
+        "symbol": twelve_symbol,
+        "interval": twelve_interval,
+        "outputsize": outputsize,
+        "timezone": "UTC",
+        "format": "JSON",
+        "apikey": api_key,
+    })
+    url = f"https://api.twelvedata.com/time_series?{query}"
 
     try:
-        df = yf.download(
-            ticker,
-            start=start.strftime("%Y-%m-%d"),
-            end=end.strftime("%Y-%m-%d"),
-            interval=interval,
-            progress=False,
-            auto_adjust=True,
+        request = urllib.request.Request(
+            url,
+            headers={"User-Agent": "SMC-Signal-System/1.0"},
         )
-        if df.empty:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        if payload.get("status") == "error" or not payload.get("values"):
             return pd.DataFrame()
 
-        # Flatten MultiIndex columns if present
-        if isinstance(df.columns, pd.MultiIndex):
-            df.columns = df.columns.get_level_values(0)
-
-        df = df.rename(columns=str.lower)
-        df = df[["open", "high", "low", "close", "volume"]].dropna()
+        rows = []
+        for value in payload["values"]:
+            rows.append({
+                "datetime": value.get("datetime"),
+                "open": value.get("open"),
+                "high": value.get("high"),
+                "low": value.get("low"),
+                "close": value.get("close"),
+                "volume": value.get("volume", 0),
+            })
+        df = pd.DataFrame(rows)
+        if df.empty:
+            return pd.DataFrame()
+        df["datetime"] = pd.to_datetime(df["datetime"], utc=True, errors="coerce")
+        for column in ("open", "high", "low", "close", "volume"):
+            df[column] = pd.to_numeric(df[column], errors="coerce")
+        df = (
+            df.dropna(subset=["datetime", "open", "high", "low", "close"])
+            .set_index("datetime")
+            [["open", "high", "low", "close", "volume"]]
+            .sort_index()
+        )
         return df
-    except Exception:
+    except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, ValueError, KeyError, json.JSONDecodeError):
         return pd.DataFrame()
 
 
 def resample_to_4h(df_1h: pd.DataFrame) -> pd.DataFrame:
-    """Resample 1H candles to 4H (yfinance doesn't provide 4H directly for all tickers)."""
+    """Resample 1H candles to 4H for a consistent higher-timeframe view."""
     if df_1h.empty:
         return pd.DataFrame()
     try:

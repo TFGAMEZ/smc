@@ -22,7 +22,7 @@ Routes:
   POST /telegram/test → send a test message to the configured channel
 
 Background threads:
-  Price fetch     — every 60s  (yfinance 1-min candles)
+  Price fetch     — every 60s  (Twelve Data 1-min candles)
   Signal scan     — every 10min (full MTF analysis, dedup, saves to journal)
   Active monitor  — every 10s  (check active signals vs price → auto-close TP/SL)
   Daily restart   — 00:30 Nairobi (clean process restart via sys.exit)
@@ -94,17 +94,16 @@ bt_lock          = threading.Lock()
 
 # ─── PRICE THREAD ─────────────────────────────────────────────────────────────
 def _fetch_prices():
-    import yfinance as yf
     while True:
-        for sym, ticker in SYMBOL_TICKERS.items():
+        for sym in SYMBOL_TICKERS:
             try:
-                hist = yf.Ticker(ticker).history(period="2d", interval="1m")
+                hist = fetch_ohlcv(sym, "1min", lookback_days=2)
                 if hist.empty:
                     continue
-                latest   = float(hist["Close"].iloc[-1])
-                prev_day = float(hist["Close"].iloc[0])
+                latest   = float(hist["close"].iloc[-1])
+                prev_day = float(hist["close"].iloc[0])
                 change   = round(((latest - prev_day) / max(prev_day, 1)) * 100, 2)
-                closes   = hist["Close"].tail(60).tolist()
+                closes   = hist["close"].tail(60).tolist()
                 with price_lock:
                     price_cache[sym] = {
                         "price":  round(latest, 2),
