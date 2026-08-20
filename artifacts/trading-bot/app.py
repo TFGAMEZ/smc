@@ -197,12 +197,11 @@ def _scan_loop():
                         "dedup_hash":      dedup,
                         "timestamp":       sig.get("timestamp"),
                     }
-                    save_signal(db_row)
-                     saved_id = save_signal(db_row)
-                     if saved_id > 0:
-                         alert_result = send_signal_alert(sig, saved_id)
-                         if not alert_result.get("ok") and not alert_result.get("skipped"):
-                             scan_status["telegram_error"] = alert_result.get("description", "Telegram alert failed")
+                    saved_id = save_signal(db_row)
+                    if saved_id > 0:
+                        alert_result = send_signal_alert(sig, saved_id)
+                        if not alert_result.get("ok") and not alert_result.get("skipped"):
+                            scan_status["telegram_error"] = alert_result.get("description", "Telegram alert failed")
                     scan_status["signals_generated"] = scan_status.get("signals_generated", 0) + 1
         except Exception as e:
             scan_status["error"] = str(e)[:200]

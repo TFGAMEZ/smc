@@ -10,14 +10,11 @@ from __future__ import annotations
 
 import html
 import os
+import json
 import threading
+import urllib.error
+import urllib.request
 from typing import Any
-
-try:
-    from replit_connectors import ReplitConnectors
-except ImportError:  # The app remains usable until the connector package is installed.
-    ReplitConnectors = None  # type: ignore[assignment,misc]
-
 
 _send_lock = threading.Lock()
 _sent_ids: set[int] = set()
@@ -28,19 +25,33 @@ def configured() -> bool:
 
 
 def _connector_response(path: str, body: dict[str, Any] | None = None) -> dict[str, Any]:
-    if ReplitConnectors is None:
-        return {"ok": False, "description": "Telegram connector package is not installed"}
+    bridge_path = {
+        "/getMe": "/me",
+        "/getChat": "/chat",
+        "/getUpdates": "/updates",
+        "/sendMessage": "/send",
+    }.get(path)
+    if not bridge_path:
+        return {"ok": False, "description": f"Unsupported Telegram method: {path}"}
 
-    connectors = ReplitConnectors()
-    response = connectors.proxy(
-        "telegram",
-        path,
-        method="POST" if body is not None else "GET",
-        json=body,
+    url = f"http://localhost:80/api/telegram{bridge_path}"
+    payload = json.dumps(body or {}).encode("utf-8")
+    request = urllib.request.Request(
+        url,
+        data=payload,
+        headers={"Content-Type": "application/json"},
+        method="POST",
     )
-    if hasattr(response, "json"):
-        return response.json()
-    return response
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        try:
+            return json.loads(exc.read().decode("utf-8"))
+        except Exception:
+            return {"ok": False, "description": f"Telegram bridge HTTP {exc.code}"}
+    except Exception as exc:
+        return {"ok": False, "description": f"Telegram bridge unavailable: {exc}"}
 
 
 def get_status() -> dict[str, Any]:

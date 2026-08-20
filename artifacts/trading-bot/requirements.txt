@@ -1,3 +1,2 @@
 flask>=3.0.0
 pytz>=2024.1
-replit-connectors>=1.0.0
