@@ -16,6 +16,10 @@ Routes:
   POST /outcome         → manually record signal outcome
   GET  /news            → news cache
   POST /news/refresh    → force refresh news
+  GET  /telegram/status → Telegram connection/channel status
+  POST /telegram/verify → verify the bot and configured channel
+  GET  /telegram/discover → discover channels with recent bot posts
+  POST /telegram/test → send a test message to the configured channel
 
 Background threads:
   Price fetch     — every 60s  (yfinance 1-min candles)
@@ -42,6 +46,13 @@ from signal_engine import generate_signal, detect_4h_bias_and_regime
 from smc_engine    import fetch_ohlcv, resample_to_4h
 from backtest_engine import run_backtest
 from weight_engine import weight_engine
+from telegram_alerts import (
+    configured as telegram_configured,
+    discover_channels,
+    get_status as telegram_status,
+    send_signal_alert,
+    verify as verify_telegram,
+)
 from journal_db    import (
     save_signal, update_outcome, get_active_signals,
     get_recent_signals, get_performance_stats, is_duplicate,
@@ -187,6 +198,11 @@ def _scan_loop():
                         "timestamp":       sig.get("timestamp"),
                     }
                     save_signal(db_row)
+                     saved_id = save_signal(db_row)
+                     if saved_id > 0:
+                         alert_result = send_signal_alert(sig, saved_id)
+                         if not alert_result.get("ok") and not alert_result.get("skipped"):
+                             scan_status["telegram_error"] = alert_result.get("description", "Telegram alert failed")
                     scan_status["signals_generated"] = scan_status.get("signals_generated", 0) + 1
         except Exception as e:
             scan_status["error"] = str(e)[:200]
@@ -399,6 +415,44 @@ def news_route():
 @app.route("/news/refresh", methods=["POST"])
 def news_refresh():
     return jsonify(refresh_news())
+
+
+@app.route("/telegram/status")
+def telegram_status_route():
+    result = telegram_status()
+    result["configured"] = telegram_configured()
+    return jsonify(result)
+
+
+@app.route("/telegram/verify", methods=["POST"])
+def telegram_verify_route():
+    return jsonify(verify_telegram())
+
+
+@app.route("/telegram/discover")
+def telegram_discover_route():
+    return jsonify(discover_channels())
+
+
+@app.route("/telegram/test", methods=["POST"])
+def telegram_test_route():
+    if not telegram_configured():
+        return jsonify({"ok": False, "error": "TELEGRAM_CHAT_ID is not configured"}), 400
+    result = send_signal_alert(
+        {
+            "direction": "TEST",
+            "strategy_type": "SYSTEM",
+            "regime": "TEST",
+            "session": "TEST",
+            "final_score": "—",
+            "entry_price": "—",
+            "stop_loss": "—",
+            "take_profit": "—",
+            "zone_bottom": "—",
+            "zone_top": "—",
+        }
+    )
+    return jsonify(result), (200 if result.get("ok") else 502)
 
 
 @app.route("/")
