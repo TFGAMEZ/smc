@@ -34,7 +34,12 @@ def _connector_response(path: str, body: dict[str, Any] | None = None) -> dict[s
     if not bridge_path:
         return {"ok": False, "description": f"Unsupported Telegram method: {path}"}
 
-    url = f"http://localhost:80/api/telegram{bridge_path}"
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    if token:
+        telegram_method = path.lstrip("/")
+        url = f"https://api.telegram.org/bot{token}/{telegram_method}"
+    else:
+        url = f"http://localhost:80/api/telegram{bridge_path}"
     payload = json.dumps(body or {}).encode("utf-8")
     request = urllib.request.Request(
         url,
