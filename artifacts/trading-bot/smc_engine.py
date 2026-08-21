@@ -12,6 +12,8 @@ Fetches real OHLCV candles via Twelve Data and runs actual algorithmic detection
 
 import json
 import os
+import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -26,6 +28,10 @@ SYMBOL_TICKERS = {
     "NAS100": "NDX",
     "US500":  "SPX",
 }
+_DATA_CACHE: dict[tuple[str, str], tuple[float, pd.DataFrame]] = {}
+_DATA_CACHE_LOCK = threading.Lock()
+_LAST_DATA_REQUEST = 0.0
+_DATA_REQUEST_LOCK = threading.Lock()
 
 # ─── CANDLE FETCH ─────────────────────────────────────────────────────────────
 
@@ -53,6 +59,22 @@ def fetch_ohlcv(symbol: str, interval: str, lookback_days: int) -> pd.DataFrame:
     twelve_interval = interval_map.get(interval)
     if not twelve_interval:
         return pd.DataFrame()
+
+    cache_key = (symbol, twelve_interval)
+    cache_ttl = 50.0 if twelve_interval == "1min" else 90.0
+    with _DATA_CACHE_LOCK:
+        cached = _DATA_CACHE.get(cache_key)
+        if cached and time.monotonic() - cached[0] < cache_ttl:
+            return cached[1].copy()
+
+    # Keep calls below Twelve Data's per-minute limit when the dashboard,
+    # scanner, and price thread request the same feed together.
+    global _LAST_DATA_REQUEST
+    with _DATA_REQUEST_LOCK:
+        elapsed = time.monotonic() - _LAST_DATA_REQUEST
+        if elapsed < 1.5:
+            time.sleep(1.5 - elapsed)
+        _LAST_DATA_REQUEST = time.monotonic()
 
     # outputsize is bounded by the requested history and Twelve Data's API.
     minutes_per_bar = {"1min": 1, "15min": 15, "1h": 60, "4h": 240}[twelve_interval]
@@ -99,6 +121,8 @@ def fetch_ohlcv(symbol: str, interval: str, lookback_days: int) -> pd.DataFrame:
             [["open", "high", "low", "close", "volume"]]
             .sort_index()
         )
+        with _DATA_CACHE_LOCK:
+            _DATA_CACHE[cache_key] = (time.monotonic(), df.copy())
         return df
     except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, ValueError, KeyError, json.JSONDecodeError):
         return pd.DataFrame()

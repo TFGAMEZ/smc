@@ -355,7 +355,7 @@ footer{text-align:center;padding:16px;color:var(--muted);font-size:9px;margin-to
 {% set p = prices.get(sym, {}) %}
 <div class="pc {% if sym==active_symbol %}act{% endif %}">
   <div class="pc-sym">{{ sym }}{% if sym==active_symbol %} <span style="color:var(--acc);font-size:8px">● ACTIVE</span>{% endif %}</div>
-  <div class="pc-val" id="pv-{{ sym }}">{{ p.price if p else '—' }}</div>
+  <div class="pc-val" id="pv-{{ sym }}">{{ p.price if p and p.price else '—' }}</div>
   {% if p %}
   <div class="pc-chg {% if p.change >= 0 %}up{% else %}dn{% endif %}" id="pc-{{ sym }}">{% if p.change >= 0 %}▲{% else %}▼{% endif %} {{ p.change|abs }}%</div>
   <div class="pc-ts" id="pt-{{ sym }}">{{ p.ts }}</div>
@@ -672,9 +672,9 @@ function pollPrices() {
       const ve=document.getElementById('pv-'+sym);
       const ce=document.getElementById('pc-'+sym);
       const te=document.getElementById('pt-'+sym);
-      if (ve) ve.textContent=p.price;
+       if (ve) ve.textContent=p.price || '—';
       if (ce) { ce.textContent=(p.change>=0?'▲ ':'▼ ')+Math.abs(p.change)+'%'; ce.className='pc-chg '+(p.change>=0?'up':'dn'); }
-      if (te) te.textContent=p.ts;
+       if (te) te.textContent=p.ts || (p.unavailable ? 'Not enabled' : 'No data');
       if (sparks[sym]&&p.closes&&p.closes.length) {
         sparks[sym].data.labels=p.closes.map((_,i)=>i);
         sparks[sym].data.datasets[0].data=p.closes;

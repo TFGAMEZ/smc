@@ -95,7 +95,9 @@ bt_lock          = threading.Lock()
 # ─── PRICE THREAD ─────────────────────────────────────────────────────────────
 def _fetch_prices():
     while True:
-        for sym in SYMBOL_TICKERS:
+        # XAUUSD is the primary instrument. Avoid spending Twelve Data
+        # credits polling secondary indices that are not part of the signal.
+        for sym in ("XAUUSD",):
             try:
                 hist = fetch_ohlcv(sym, "1min", lookback_days=2)
                 if hist.empty:
@@ -113,6 +115,16 @@ def _fetch_prices():
                     }
             except Exception:
                 pass
+        with price_lock:
+            for sym in ("NAS100", "US500"):
+                if sym not in price_cache:
+                    price_cache[sym] = {
+                        "price": None,
+                        "change": 0,
+                        "ts": "Not enabled",
+                        "closes": [],
+                        "unavailable": True,
+                    }
         _time.sleep(60)
 
 threading.Thread(target=_fetch_prices, daemon=True, name="prices").start()
